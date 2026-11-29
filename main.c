@@ -143,6 +143,23 @@ void searchBookByAuthor(){
     }
     if(flag == 0) printf("\nOpps!!! There is no book of the Author.");
 }
+void searchBookByCategory(){
+    int flag = 0;
+
+    printf("Enter Category Name (Careful about Letter Case): ");
+    char str[30];
+    fgets(str,sizeof(str),stdin);
+    str[strcspn(str,"\n")] = '\0';
+
+    for(int i=0; i<bookIndx; i++){
+        if(strcmp(book[i].bookCategory,str) == 0){
+            //printf("Found!!!!");
+            printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n",book[i].bookTitle,book[i].authorName,book[i].bookCategory);
+            flag++;
+        }
+    }
+    if(flag == 0) printf("\nOpps!!! Wrong Category...");
+}
 
 void upadateBook(){
     int flag = 0;
@@ -234,13 +251,14 @@ int main(){
                         continue;
                     }
                     else if(ch == 4){
-                        printf("Which way you want to search? \n1.By Title\n2.By Author");
+                        printf("Which way you want to search? \n1.By Title\n2.By Author\n3.By Category");
                         printf("\nEnter Choice: ");
                         int slc;
                         scanf("%d",&slc);
                         getchar();
                         if(slc == 1) searchBookByTitle();
                         else if(slc == 2) searchBookByAuthor();
+                        else if(slc == 3) searchBookByCategory();
                         else printf("Invalid Choice...");
                         continue;
                     }
