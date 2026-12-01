@@ -53,7 +53,7 @@ int assignBookId(){
 
 void menu(){
     printf("\n");
-    printf("1. BOOK MANAGEMENT\n");
+    printf("1. BOOK MANAGEMENT\n");//Done
     printf("2. MEMBERSHIP MANAGEMENT\n");
     printf("3. BORROW BOOK\n");
     printf("4. RETURN BOOK\n");
@@ -239,6 +239,8 @@ int main(){
 
                         fprintf(fptr,"%d|%s|%s|%s|%d|%d\n",book[bookIndx].bookId,book[bookIndx].bookTitle,book[bookIndx].authorName,book[bookIndx].bookCategory,book[bookIndx].totalCopies,book[bookIndx].availableCopies);
                         fclose(fptr);
+                        printf("Book Added successfully!!!! ID: %d",book[bookIndx].bookId);
+                        bookIndx++;
                         continue;
                         
                     }
