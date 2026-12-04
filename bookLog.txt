@@ -3,3 +3,4 @@
 1003|Mati's love|Gadha Mati|Rubish|20|20
 1006|Hello|Rafayel Cameron|Sci-fi|23|12
 1007|Heart of Beast|Reed Richard|Novel|30|15
+1008|Harry Potter|JK Rowling|Novel|100|2

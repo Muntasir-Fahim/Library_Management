@@ -14,6 +14,15 @@ struct Book
 } book[500];
 int bookIndx = 0;
 
+struct Member {
+    int memberId;
+    char name[50];
+    char studentID[20];
+    char discipline[40];
+    char phone[20];
+}member[500];
+int memberIndx = 0;
+
 // automatic BOOK ID
 
 int loadId()
@@ -56,11 +65,58 @@ int assignBookId()
     saveId(id);
     return id;
 
-} // End auto ID
+} // End auto Book ID
+
+//Start Auto Member ID
+int loadMemberId()
+{
+    int id;
+
+    FILE *fptr = fopen("memberId.txt", "r");
+
+    if (fptr == NULL)
+        return 5000;
+
+    if (fscanf(fptr, "%d", &id) != 1)
+        id = 5000;
+
+    fclose(fptr);
+    return id;
+}
+
+void saveMemberId(int id)
+{
+    FILE *fptr = fopen("memberId.txt", "w");
+
+    if (fptr == NULL)
+    {
+        printf("\nError saving ID");
+        return;
+    }
+    else
+        fprintf(fptr, "%d", id);
+
+    fclose(fptr);
+}
+
+int assignMemberId()
+{
+    int id = loadMemberId();
+
+    id++;
+
+    saveMemberId(id);
+    return id;
+
+} 
+// End auto member ID
 
 void menu()
 {
     printf("\n");
+    printf("--------------------------\n");
+    printf("LIBRARY MANAGEMENT SYSTEM\n");
+    printf("--------------------------\n");
     printf("1. BOOK MANAGEMENT\n"); // Done
     printf("2. MEMBERSHIP MANAGEMENT\n");
     printf("3. BORROW BOOK\n");
@@ -73,6 +129,9 @@ void menu()
 void menuForBookManagement()
 {
     printf("\n");
+    printf("--------------------------\n");
+    printf("BOOK MANAGEMENT\n");
+    printf("--------------------------\n");
     printf("1. Add Book\n");
     printf("2. Display all book\n");
     printf("3. Update book\n");
@@ -81,6 +140,22 @@ void menuForBookManagement()
     printf("Select Operation: ");
 }
 
+void menuForMemberManagement()
+{
+    printf("\n");
+    printf("--------------------------\n");
+    printf("MEMBERSHIP MANAGEMENT\n");
+    printf("--------------------------\n");
+    printf("1. Register Member\n");
+    printf("2. Display all Member\n");
+    printf("3. Update Member Data\n");
+    printf("4. Search Member\n");
+    printf("5. Delete Member\n");
+    printf("6. Return to main menu\n");
+    printf("Select Operation: ");
+}
+
+//Start load % Save Data
 void loadData()
 {
     FILE *fptr = fopen("bookLog.txt", "r");
@@ -113,6 +188,41 @@ void saveData()
     fclose(fptr);
 }
 
+void loadMemberData()
+{
+    FILE *fptr = fopen("memberLog.txt", "r");
+
+    if (fptr == NULL)
+    {
+        printf("No existing Member...");
+        return;
+    }
+
+    while (fscanf(fptr, "%d|%49[^|]|%19[^|]|%39[^|]|%19[^|]", &member[memberIndx].memberId, &member[memberIndx].name, &member[memberIndx].studentID, &member[memberIndx].discipline, &member[memberIndx].phone) == 5)
+    {
+        memberIndx++;
+        if (memberIndx >= 500)
+            break;
+    }
+    fclose(fptr);
+
+    printf("%d Member loaded successfully!\n", memberIndx);
+}
+
+void saveMemberData()
+{
+    FILE *fptr = fopen("memberLog.txt", "w");
+
+    for (int i = 0; i < memberIndx; i++)
+    {
+        fprintf(fptr, "%d|%s|%s|%s|%s\n", member[memberIndx].memberId, member[memberIndx].name, member[memberIndx].studentID, member[memberIndx].discipline, member[memberIndx].phone);
+    }
+    fclose(fptr);
+}
+//End load & Save Data
+
+
+//Start BOOK function
 void addBook()
 {
     book[bookIndx].bookId = assignBookId();
@@ -180,7 +290,7 @@ void searchBookByTitle()
         }
     }
     if (flag == 0)
-        printf("\nOpps!!! There is no book like that title.");
+        printf("\nOpps!!! No book found.");
 }
 
 void searchBookByAuthor()
@@ -247,13 +357,135 @@ void upadateBook()
         }
     }
     if (flag == 0)
-        printf("\nNot found the desired book. Type Carefully!!!");
+        printf("\nNot found!!! Type Carefully!!!");
+}
+//End Book Function
+
+//Start Member function
+void regMember()
+{
+    member[memberIndx].memberId = assignMemberId();
+    printf("Enter Name: ");
+    fgets(member[memberIndx].name, sizeof(member[memberIndx].name), stdin);
+
+    printf("Enter Student ID: ");
+    fgets(member[memberIndx].studentID, sizeof(member[memberIndx].studentID), stdin);
+
+    printf("Enter Discipline Name: ");
+    fgets(member[memberIndx].discipline, sizeof(member[memberIndx].discipline), stdin);
+
+    printf("Enter Contact Number: ");
+    fgets(member[memberIndx].phone, sizeof(member[memberIndx].phone), stdin);
+
+    
+
+    // Removing new line
+    member[memberIndx].name[strcspn(member[memberIndx].name, "\n")] = '\0';
+    member[memberIndx].studentID[strcspn(member[memberIndx].studentID, "\n")] = '\0';
+    member[memberIndx].discipline[strcspn(member[memberIndx].discipline, "\n")] = '\0';
+    member[memberIndx].phone[strcspn(member[memberIndx].phone, "\n")] = '\0';
+
+    // Storing...
+
+    FILE *fptr = fopen("memberLog.txt", "a");
+
+    fprintf(fptr, "%d|%s|%s|%s|%s\n", member[memberIndx].memberId, member[memberIndx].name, member[memberIndx].studentID, member[memberIndx].discipline, member[memberIndx].phone);
+    fclose(fptr);
+    printf("Member Registration successful!!!! ID: %d", member[memberIndx].memberId);
+    memberIndx++;
+    return;
+}
+
+void displayAllMember()
+{
+    if (memberIndx == 0)
+        printf("No Members Found...\n");
+    for (int i = 0; i < memberIndx; i++)
+    {
+        printf("\nName: %s\nStudent ID: %s\nDiscipline: %s\n\n", member[i].name, member[i].studentID, member[i].discipline);
+    }
+    return;
+}
+
+void upadateMember(){
+    int flag = 0;
+
+    printf("Let's Update the Contact!!!\n");
+    printf("Enter Member's Student ID: ");
+    char str[20];
+    fgets(str, sizeof(str), stdin);
+    str[strcspn(str, "\n")] = '\0';
+
+    for (int i = 0; i < memberIndx; i++)
+    {
+        if (strcmp(member[i].studentID, str) == 0)
+        {
+            // printf("Found!!!!");
+            printf("Enter New Contact: ");
+            scanf("%s", &member[i].studentID);
+            printf("\nUpadated Successfully");
+            flag++;
+            break;
+        }
+    }
+    if (flag == 0)
+        printf("\nNOT FOUND!!!");
+}
+
+void searchMember(){
+    printf("\nHow do you want to search? ");
+    printf("\n1. ID");
+    printf("\n2. Student ID");
+    printf("\n3. Name");
+    printf("Enter choice: ");
+    int slc;
+    scanf("%d",&slc);
+    getchar();
+
+    if(slc == 1){
+        printf("Enter ID: ");
+        int id;scanf("%d",&id);
+        for(int i=0; i<memberIndx; i++){
+            if(member[i].memberId == id){
+                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
+                return;
+            }
+        }
+    }
+    else if(slc == 2){
+        printf("Enter Student ID: ");
+        char sid[20];scanf("%s",&sid);
+        for(int i=0; i<memberIndx; i++){
+            if(strcmp(member[i].studentID,sid) == 0){
+                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
+                return;
+            }
+        }
+    }
+    else if(slc == 3){
+        printf("Enter Name: ");
+        char name[100];
+        fgets(name,sizeof(name),stdin);
+        for(int i=0; i<memberIndx; i++){
+            if(strcmp(member[i].name,name) == 0){
+                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
+            }
+        }
+        return;
+    }
+    else {
+        printf("\nInvalid Choice!!!");
+        searchMember();
+    }
+
+    
 }
 
 int main()
 {
     int select;
     loadData();
+    loadMemberData();
 
     while (1)
     {
@@ -263,6 +495,7 @@ int main()
         if (select == 6)
         {
             saveData();
+            saveMemberData();
             break;
         }
         switch (select)
@@ -317,7 +550,47 @@ int main()
 
             break;
 
-        case 6:
+        case 2:
+            while (1)
+            {
+                menuForMemberManagement();
+                int ch;
+                scanf("%d", &ch);
+                getchar();
+                if (ch == 6)
+                    break;
+                else if (ch == 1)
+                {
+                    regMember();
+                    continue;
+                }
+                else if (ch == 2)
+                {
+                    displayAllMember();
+                    continue;
+                }
+                else if (ch == 3)
+                {
+                    upadateMember();
+                    continue;
+                }
+                else if (ch == 4)
+                {
+                    searchMember();
+                }
+                else if (ch == 5){
+                    printf("Not Implemented Yet.");
+                }
+                else if (ch == 6){
+                    break;
+                }
+                else
+                {
+                    printf("Invalid Choice...");
+                    continue;
+                }
+            }
+
             break;
         default:
             printf("Invalid Choice....");
