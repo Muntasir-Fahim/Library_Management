@@ -11,17 +11,30 @@ struct Book
     int availableCopies;
     int totalCopies;
 
+    struct Book *next;
+
 } book[500];
 int bookIndx = 0;
 
-struct Member {
+struct Member
+{
     int memberId;
     char name[50];
     char studentID[20];
     char discipline[40];
     char phone[20];
-}member[500];
+} member[500];
 int memberIndx = 0;
+
+struct Book *createBookNode()
+{
+    struct Book *p = (struct Book *)malloc(sizeof(struct Book));
+
+    p->next = NULL;
+    return p;
+}
+struct Book *start = NULL;
+struct Book *current = NULL;
 
 // automatic BOOK ID
 
@@ -67,7 +80,7 @@ int assignBookId()
 
 } // End auto Book ID
 
-//Start Auto Member ID
+// Start Auto Member ID
 int loadMemberId()
 {
     int id;
@@ -107,8 +120,7 @@ int assignMemberId()
 
     saveMemberId(id);
     return id;
-
-} 
+}
 // End auto member ID
 
 void menu()
@@ -136,7 +148,8 @@ void menuForBookManagement()
     printf("2. Display all book\n");
     printf("3. Update book\n");
     printf("4. Search book\n");
-    printf("5. Return to main menu\n");
+    printf("5. Delete book\n");
+    printf("6. Return to main menu\n");
     printf("Select Operation: ");
 }
 
@@ -155,7 +168,7 @@ void menuForMemberManagement()
     printf("Select Operation: ");
 }
 
-//Start load % Save Data
+// Start load % Save Data
 void loadData()
 {
     FILE *fptr = fopen("bookLog.txt", "r");
@@ -166,12 +179,37 @@ void loadData()
         return;
     }
 
-    while (fscanf(fptr, "%d|%99[^|]|%49[^|]|%29[^|]|%d|%d", &book[bookIndx].bookId, book[bookIndx].bookTitle, book[bookIndx].authorName, book[bookIndx].bookCategory, &book[bookIndx].totalCopies, &book[bookIndx].availableCopies) == 6)
+    while (1)
     {
-        bookIndx++;
-        if (bookIndx >= 500)
+        struct Book *p = createBookNode();
+        int result = fscanf(fptr, "%d|%99[^|]|%49[^|]|%29[^|]|%d|%d", &p->bookId, p->bookTitle, p->authorName, p->bookCategory, &p->totalCopies, &p->availableCopies);
+
+        if (result != 6)
+        {
+            free(p);
             break;
+        }
+
+        // node linking
+        if (start == NULL)
+        {
+            start = p;
+            current = p;
+        }
+        else
+        {
+            current->next = p;
+            current = p;
+        }
+        bookIndx++;
     }
+
+    // while (fscanf(fptr, "%d|%99[^|]|%49[^|]|%29[^|]|%d|%d", &book[bookIndx].bookId, book[bookIndx].bookTitle, book[bookIndx].authorName, book[bookIndx].bookCategory, &book[bookIndx].totalCopies, &book[bookIndx].availableCopies) == 6)
+    // {
+    //     bookIndx++;
+    //     if (bookIndx >= 500)
+    //         break;
+    // }
     fclose(fptr);
 
     printf("%d books loaded successfully!\n", bookIndx);
@@ -181,9 +219,12 @@ void saveData()
 {
     FILE *fptr = fopen("bookLog.txt", "w");
 
-    for (int i = 0; i < bookIndx; i++)
+    struct Book *temp = start;
+
+    while (temp != NULL)
     {
-        fprintf(fptr, "%d|%s|%s|%s|%d|%d\n", book[i].bookId, book[i].bookTitle, book[i].authorName, book[i].bookCategory, book[i].totalCopies, book[i].availableCopies);
+        fprintf(fptr, "%d|%s|%s|%s|%d|%d\n", temp->bookId, temp->bookTitle, temp->authorName, temp->bookCategory, temp->totalCopies, temp->availableCopies);
+        temp = temp->next;
     }
     fclose(fptr);
 }
@@ -219,44 +260,61 @@ void saveMemberData()
     }
     fclose(fptr);
 }
-//End load & Save Data
+// End load & Save Data
 
-
-//Start BOOK function
+// Start BOOK function
 void addBook()
 {
-    book[bookIndx].bookId = assignBookId();
+    // book[bookIndx].bookId = assignBookId();
+    struct Book *p = createBookNode();
+    if (start == NULL)
+    {
+        start = p;
+        current = p;
+    }
+    else
+    {
+        current->next = p;
+        current = p;
+    }
+
+    p->bookId = assignBookId();
+
     printf("Enter Book Title: ");
-    fgets(book[bookIndx].bookTitle, sizeof(book[bookIndx].bookTitle), stdin);
+    fgets(p->bookTitle, sizeof(p->bookTitle), stdin);
 
     printf("Enter Author Name: ");
-    fgets(book[bookIndx].authorName, sizeof(book[bookIndx].authorName), stdin);
+    // fgets(book[bookIndx].authorName, sizeof(book[bookIndx].authorName), stdin);
+    fgets(p->authorName, sizeof(p->authorName), stdin);
 
     printf("Enter Book Category: ");
-    fgets(book[bookIndx].bookCategory, sizeof(book[bookIndx].bookCategory), stdin);
+    // fgets(book[bookIndx].bookCategory, sizeof(book[bookIndx].bookCategory), stdin);
+    fgets(p->bookCategory, sizeof(p->bookCategory), stdin);
 
     char dummy[10];
 
     printf("Enter Total copies: ");
     fgets(dummy, sizeof(dummy), stdin);
-    book[bookIndx].totalCopies = (int)strtol(dummy, NULL, 10);
+    // book[bookIndx].totalCopies = (int)strtol(dummy, NULL, 10);
+    p->totalCopies = (int)strtol(dummy, NULL, 10);
 
     printf("Enter Available copies: ");
     fgets(dummy, sizeof(dummy), stdin);
-    book[bookIndx].availableCopies = (int)strtol(dummy, NULL, 10);
+    // book[bookIndx].availableCopies = (int)strtol(dummy, NULL, 10);
+    p->availableCopies = (int)strtol(dummy, NULL, 10);
 
     // Removing new line
-    book[bookIndx].bookTitle[strcspn(book[bookIndx].bookTitle, "\n")] = '\0';
-    book[bookIndx].authorName[strcspn(book[bookIndx].authorName, "\n")] = '\0';
-    book[bookIndx].bookCategory[strcspn(book[bookIndx].bookCategory, "\n")] = '\0';
+    p->bookTitle[strcspn(p->bookTitle, "\n")] = '\0';
+    p->authorName[strcspn(p->authorName, "\n")] = '\0';
+    p->bookCategory[strcspn(p->bookCategory, "\n")] = '\0';
 
     // Storing...
 
     FILE *fptr = fopen("bookLog.txt", "a");
 
-    fprintf(fptr, "%d|%s|%s|%s|%d|%d\n", book[bookIndx].bookId, book[bookIndx].bookTitle, book[bookIndx].authorName, book[bookIndx].bookCategory, book[bookIndx].totalCopies, book[bookIndx].availableCopies);
+    fprintf(fptr, "%d|%s|%s|%s|%d|%d\n", p->bookId, p->bookTitle, p->authorName, p->bookCategory, p->totalCopies, p->availableCopies);
     fclose(fptr);
-    printf("Book Added successfully!!!! ID: %d", book[bookIndx].bookId);
+    printf("Book Added successfully!!!! ID: %d", p->bookId);
     bookIndx++;
     return;
 }
@@ -265,34 +323,161 @@ void displayAllBook()
 {
     if (bookIndx == 0)
         printf("No Books Found...\n");
-    for (int i = 0; i < bookIndx; i++)
+
+    struct Book *temp = start;
+    while (temp != NULL)
     {
-        printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n", book[i].bookTitle, book[i].authorName, book[i].bookCategory);
+        printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n", temp->bookTitle, temp->authorName, temp->bookCategory);
+        temp = temp->next;
     }
 }
 
-void searchBookByTitle()
+void searchBook()
 {
-    int flag = 0;
+    printf("\nHow do you want to search? ");
+    printf("\n1. ID");
+    printf("\n2. Title");
+    printf("\n3. Author Name");
+    printf("\n4. Category");
+    printf("\nEnter choice: ");
+    int slc;
+    scanf("%d", &slc);
+    getchar();
 
+    struct Book *temp = start;
+
+    if (slc == 1)
+    {
+        printf("Enter ID: ");
+        int id;
+        scanf("%d", &id);
+        while (temp != NULL){
+            if (temp->bookId == id)
+            {
+                printf("Found!!!!");
+                printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n",temp->bookTitle,temp->authorName, temp->bookCategory);
+                return;
+            } 
+            temp = temp ->next;
+        }     
+    }
+
+    else if (slc == 2)
+    {
+        printf("Enter Book Title: ");
+        char sid[100];
+        // scanf("%s", &sid);
+        fgets(sid,sizeof(sid),stdin);
+        sid[strcspn(sid, "\n")] = '\0';
+        while(temp != NULL)
+        {
+            if (strcmp(temp->bookTitle,sid) == 0)
+            {
+                printf("Found!!!!");
+                printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n",temp->bookTitle,temp->authorName, temp->bookCategory);
+                
+            } 
+            temp = temp ->next;
+        }
+        return;
+    }
+    else if (slc == 3)
+    {
+        printf("Enter Author's Name: ");
+        char name[100];
+        fgets(name, sizeof(name), stdin);
+        name[strcspn(name, "\n")] = '\0';
+        while(temp != NULL)
+        {
+            if (strcmp(temp->authorName,name) == 0)
+            {
+                printf("Found!!!!");
+                printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n",temp->bookTitle,temp->authorName, temp->bookCategory);
+            } 
+            temp = temp ->next;
+        }
+        return;
+    }
+    else if (slc == 4)
+    {
+        printf("Enter Category: ");
+        char name[30];
+        fgets(name, sizeof(name), stdin);
+        name[strcspn(name, "\n")] = '\0';
+        while(temp != NULL)
+        {
+            if (strcmp(temp->bookCategory,name) == 0)
+            {
+                printf("Found!!!!");
+                printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n",temp->bookTitle,temp->authorName, temp->bookCategory);
+            } 
+            temp = temp ->next;
+        }
+        return;
+    }
+    else
+    {
+        printf("\nInvalid Choice!!!");
+        searchBook();
+    }
+}
+
+struct Book* searchPrevBookByID()
+{
+    printf("Enter ID: ");
+    int id;scanf("%d",&id);
+    // char str[100];
+    // fgets(str, sizeof(str), stdin);
+    // str[strcspn(str, "\n")] = '\0';
+
+    struct Book *temp = start;
+    struct Book *prev = NULL;
+
+    while(temp != NULL)
+    {
+        if (temp->bookId == id)
+        {
+            if(prev == NULL){
+                return start;
+            }
+            else return prev;
+            
+        }
+        prev = temp;
+        temp = temp ->next;
+    }
+
+    return NULL;
+}
+
+struct Book* searchPrevBookByTitle()
+{
     printf("Enter Title: ");
     char str[100];
     fgets(str, sizeof(str), stdin);
     str[strcspn(str, "\n")] = '\0';
 
-    for (int i = 0; i < bookIndx; i++)
+    struct Book *temp = start;
+    struct Book *prev = NULL;
+
+    while(temp != NULL)
     {
-        if (strcmp(book[i].bookTitle, str) == 0)
+        if (strcmp(temp->bookTitle , str) == 0)
         {
-            printf("Found!!!!");
-            printf("\nBook Title: %s\nAuthor Name: %s\nCategory: %s\n\n", book[i].bookTitle, book[i].authorName, book[i].bookCategory);
-            flag++;
+            if(prev == NULL){
+                return start;
+            }
+            else return prev;
+            
         }
+        prev = temp;
+        temp = temp ->next;
     }
-    if (flag == 0)
-        printf("\nOpps!!! No book found.");
+
+    return NULL;
 }
 
+/*
 void searchBookByAuthor()
 {
     int flag = 0;
@@ -335,33 +520,100 @@ void searchBookByCategory()
     if (flag == 0)
         printf("\nOpps!!! Wrong Category...");
 }
+*/
 
 void upadateBook()
 {
     int flag = 0;
+    struct Book *temp = start;
 
     printf("Enter the Book's Title you want to Update(Mind letter case): ");
     char str[100];
     fgets(str, sizeof(str), stdin);
     str[strcspn(str, "\n")] = '\0';
 
-    for (int i = 0; i < bookIndx; i++)
+    while (temp != NULL)
     {
-        if (strcmp(book[i].bookTitle, str) == 0)
+        if (strcmp(temp->bookTitle, str) == 0)
         {
             // printf("Found!!!!");
             printf("Enter Upadated Total and Available Copy: ");
-            scanf("%d %d", &book[i].totalCopies, &book[i].availableCopies);
+            scanf("%d %d", &temp->totalCopies, &temp->availableCopies);
             printf("\nUpadated Successfully");
             flag++;
         }
+        temp = temp->next;
     }
     if (flag == 0)
         printf("\nNot found!!! Type Carefully!!!");
 }
-//End Book Function
 
-//Start Member function
+void deleteBook(){
+    printf("\nHow do you want to Delete? ");
+    printf("\n1. ID");
+    printf("\n2. Title");
+    printf("\nEnter Choice: ");
+    int slc;
+    scanf("%d", &slc);
+    getchar();
+    if(slc == 1){
+        struct Book *target_prev = searchPrevBookByID();
+        struct Book *target;
+
+        if(start == NULL){
+            printf("Library is Empty.");
+            return;
+        }
+
+        if(target_prev == start){//Delete first node
+            target = start;
+            start = start->next;
+        }
+
+        else if(target_prev == NULL){
+            printf("Book Not found!!");
+            return;
+        }
+        else{
+            target = target_prev->next;
+            target_prev -> next = target -> next;
+        }
+        free(target);
+        printf("\nSuccessfully Deleted.");
+        return;
+    }
+    else if(slc == 2){
+        struct Book *target_prev = searchPrevBookByTitle();
+        struct Book *target;
+
+        if(start == NULL){
+            printf("Library is Empty.");
+            return;
+        }
+
+        if(target_prev == start){//Delete first node
+            target = start;
+            start = start->next;
+        }
+
+        else if(target_prev == NULL){
+            printf("Book Not found!!");
+            return;
+        }
+        else{
+            target = target_prev->next;
+            target_prev -> next = target -> next;
+        }
+        free(target);
+        printf("\nSuccessfully Deleted.");
+        return;
+    }
+    else printf("Invalid Choice.");
+}
+
+// End Book Function
+
+// Start Member function
 void regMember()
 {
     member[memberIndx].memberId = assignMemberId();
@@ -376,8 +628,6 @@ void regMember()
 
     printf("Enter Contact Number: ");
     fgets(member[memberIndx].phone, sizeof(member[memberIndx].phone), stdin);
-
-    
 
     // Removing new line
     member[memberIndx].name[strcspn(member[memberIndx].name, "\n")] = '\0';
@@ -407,7 +657,8 @@ void displayAllMember()
     return;
 }
 
-void upadateMember(){
+void upadateMember()
+{
     int flag = 0;
 
     printf("Let's Update the Contact!!!\n");
@@ -432,53 +683,64 @@ void upadateMember(){
         printf("\nNOT FOUND!!!");
 }
 
-void searchMember(){
+void searchMember()
+{
     printf("\nHow do you want to search? ");
     printf("\n1. ID");
     printf("\n2. Student ID");
     printf("\n3. Name");
     printf("Enter choice: ");
     int slc;
-    scanf("%d",&slc);
+    scanf("%d", &slc);
     getchar();
 
-    if(slc == 1){
+    if (slc == 1)
+    {
         printf("Enter ID: ");
-        int id;scanf("%d",&id);
-        for(int i=0; i<memberIndx; i++){
-            if(member[i].memberId == id){
+        int id;
+        scanf("%d", &id);
+        for (int i = 0; i < memberIndx; i++)
+        {
+            if (member[i].memberId == id)
+            {
                 printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
                 return;
             }
         }
     }
-    else if(slc == 2){
+    else if (slc == 2)
+    {
         printf("Enter Student ID: ");
-        char sid[20];scanf("%s",&sid);
-        for(int i=0; i<memberIndx; i++){
-            if(strcmp(member[i].studentID,sid) == 0){
+        char sid[20];
+        scanf("%s", &sid);
+        for (int i = 0; i < memberIndx; i++)
+        {
+            if (strcmp(member[i].studentID, sid) == 0)
+            {
                 printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
                 return;
             }
         }
     }
-    else if(slc == 3){
+    else if (slc == 3)
+    {
         printf("Enter Name: ");
         char name[100];
-        fgets(name,sizeof(name),stdin);
-        for(int i=0; i<memberIndx; i++){
-            if(strcmp(member[i].name,name) == 0){
+        fgets(name, sizeof(name), stdin);
+        for (int i = 0; i < memberIndx; i++)
+        {
+            if (strcmp(member[i].name, name) == 0)
+            {
                 printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
             }
         }
         return;
     }
-    else {
+    else
+    {
         printf("\nInvalid Choice!!!");
         searchMember();
     }
-
-    
 }
 
 int main()
@@ -507,7 +769,7 @@ int main()
                 int ch;
                 scanf("%d", &ch);
                 getchar();
-                if (ch == 5)
+                if (ch == 6)
                     break;
                 else if (ch == 1)
                 {
@@ -526,19 +788,25 @@ int main()
                 }
                 else if (ch == 4)
                 {
-                    printf("Which way you want to search? \n1.By Title\n2.By Author\n3.By Category");
-                    printf("\nEnter Choice: ");
-                    int slc;
-                    scanf("%d", &slc);
-                    getchar();
-                    if (slc == 1)
-                        searchBookByTitle();
-                    else if (slc == 2)
-                        searchBookByAuthor();
-                    else if (slc == 3)
-                        searchBookByCategory();
-                    else
-                        printf("Invalid Choice...");
+                    // printf("Which way you want to search? \n1.By Title\n2.By Author\n3.By Category");
+                    // printf("\nEnter Choice: ");
+                    // int slc;
+                    // scanf("%d", &slc);
+                    // getchar();
+                    // if (slc == 1)
+                    //     searchBookByTitle();
+                    // else if (slc == 2)
+                    //     searchBookByAuthor();
+                    // else if (slc == 3)
+                    //     searchBookByCategory();
+                    // else
+                    //     printf("Invalid Choice...");
+                    searchBook();
+                    continue;
+                }
+                else if (ch == 5)
+                {
+                    deleteBook();
                     continue;
                 }
                 else
@@ -578,10 +846,12 @@ int main()
                 {
                     searchMember();
                 }
-                else if (ch == 5){
+                else if (ch == 5)
+                {
                     printf("Not Implemented Yet.");
                 }
-                else if (ch == 6){
+                else if (ch == 6)
+                {
                     break;
                 }
                 else
