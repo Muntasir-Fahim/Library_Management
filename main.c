@@ -28,6 +28,23 @@ struct Member
 };
 int memberIndx = 0;
 
+struct BorrowBook
+{
+    int BorrowId;
+    
+    int bookId;
+    int memberId;
+
+    char borrowDate[20];
+    char dueDate[20];
+    char returnDate[20];
+
+    int isReturned;//0 for NO | 1 for YES
+
+    struct BorrowBook *next;
+};
+int BorrowIndx = 0;
+
 struct Book *createBookNode()
 {
     struct Book *p = (struct Book *)malloc(sizeof(struct Book));
@@ -47,6 +64,16 @@ struct Member *createMemberNode()
 }
 struct Member *mstart = NULL;
 struct Member *mcurrent = NULL;
+
+struct BorrowBook *createBorrowNode()
+{
+    struct BorrowBook *p = (struct BorrowBook *)malloc(sizeof(struct BorrowBook));
+
+    p->next = NULL;
+    return p;
+}
+struct BorrowBook *bstart = NULL;
+struct BorrowBook *bcurrent = NULL;
 
 // automatic BOOK ID
 
@@ -135,6 +162,49 @@ int assignMemberId()
 }
 // End auto member ID
 
+// Start Auto borrow ID
+int loadBorrowId()
+{
+    int id;
+
+    FILE *fptr = fopen("borrowId.txt", "r");
+
+    if (fptr == NULL)
+        return 8000;
+
+    if (fscanf(fptr, "%d", &id) != 1)
+        id = 8000;
+
+    fclose(fptr);
+    return id;
+}
+
+void saveBorrowId(int id)
+{
+    FILE *fptr = fopen("borrowId.txt", "w");
+
+    if (fptr == NULL)
+    {
+        printf("\nError saving ID");
+        return;
+    }
+    else
+        fprintf(fptr, "%d", id);
+
+    fclose(fptr);
+}
+
+int assignBorrowId()
+{
+    int id = loadBorrowId();
+
+    id++;
+
+    saveBorrowId(id);
+    return id;
+}
+//End auto borrow ID
+
 void menu()
 {
     printf("\n");
@@ -143,10 +213,9 @@ void menu()
     printf("--------------------------\n");
     printf("1. BOOK MANAGEMENT\n"); // Done
     printf("2. MEMBERSHIP MANAGEMENT\n");
-    printf("3. BORROW BOOK\n");
-    printf("4. RETURN BOOK\n");
-    printf("5. SEARCH SYSTEM\n");
-    printf("6. EXIT\n");
+    printf("3. BOOK CIRCULATION SYSTEM\n");
+    printf("4. SEARCH SYSTEM\n");
+    printf("5. EXIT\n");
     printf("Select Operation: ");
 }
 
@@ -180,7 +249,19 @@ void menuForMemberManagement()
     printf("Select Operation: ");
 }
 
-// Start load % Save Data
+void menuForBookCirculation()
+{
+    printf("\n");
+    printf("--------------------------\n");
+    printf("BOOK CIRCULATION SYSTEM\n");
+    printf("--------------------------\n");
+    printf("1. Borrow Book\n");
+    printf("2. Return Book\n");
+    printf("3. Return to main menu\n");
+    printf("Select Operation: ");
+}
+
+// Start load & Save Data
 void loadData()
 {
     FILE *fptr = fopen("bookLog.txt", "r");
@@ -297,6 +378,60 @@ void saveMemberData()
     while(temp != NULL)
     {
         fprintf(fptr, "%d|%s|%s|%s|%s\n", temp->memberId, temp->name, temp->studentID, temp->discipline, temp->phone);
+        temp = temp -> next;
+    }
+    fclose(fptr);
+}
+
+void loadBorrowData()
+{
+    FILE *fptr = fopen("borrowLog.txt", "r");
+
+    if (fptr == NULL)
+    {
+        printf("No book is borrowed...");
+        return;
+    }
+
+    while (1)
+    {
+        struct BorrowBook *p = createBorrowNode();
+        int result = fscanf(fptr, "%d|%d|%d|%19[^|]|%19[^|]|%d", &p->BorrowId, &p->bookId, &p->memberId, &p->borrowDate, &p->dueDate, &p->isReturned);
+
+        if (result != 6)
+        {
+            free(p);
+            break;
+        }
+
+        // node linking
+        if (bstart == NULL)
+        {
+            bstart = p;
+            bcurrent = p;
+        }
+        else
+        {
+            bcurrent->next = p;
+            bcurrent = p;
+        }
+        BorrowIndx++;
+    }
+    
+    fclose(fptr);
+
+    printf("%d Borrow Record successfully!\n", BorrowIndx);
+}
+
+void saveBorrowData()
+{
+    FILE *fptr = fopen("borrowLog.txt", "w");
+
+    struct BorrowBook *temp = bstart;
+
+    while(temp != NULL)
+    {
+        fprintf(fptr, "%d|%d|%d|%s|%s|%d\n", temp->BorrowId, temp->bookId, temp->memberId, temp->borrowDate, temp->dueDate, temp->isReturned);
         temp = temp -> next;
     }
     fclose(fptr);
@@ -518,6 +653,20 @@ struct Book* searchPrevBookByTitle()
     return NULL;
 }
 
+struct Book* searchBookById(int id){
+    struct Book *temp = start;
+
+    while (temp != NULL)
+    {
+        if(temp->bookId == id){
+            return temp;
+        }
+        temp = temp->next;
+    }
+    return NULL;
+    
+}
+
 /*
 void searchBookByAuthor()
 {e
@@ -650,6 +799,19 @@ void deleteBook(){
         return;
     }
     else printf("Invalid Choice.");
+}
+
+int checkBook(int id){
+    struct Book *temp = start;
+
+    while (temp != NULL)
+    {
+        if(temp->bookId == id && temp->availableCopies > 0){
+            return 1;
+        }
+        temp = temp -> next;
+    }
+    return 0;
 }
 
 // End Book Function
@@ -839,21 +1001,89 @@ void deleteMember(){
     
 }
 
+int checkMember(int id){
+    struct Member *temp = mstart;
+
+    while (temp != NULL)
+    {
+        if(temp->memberId == id){
+            return 1;
+        }
+        temp = temp -> next;
+    }
+    return 0;
+}
+//End Member Function
+
+//Start Borrow Function
+void addBorrowBook(){
+    struct BorrowBook *p = createBorrowNode();
+
+    printf("Enter Book ID: ");
+    int bookId; scanf("%d",&bookId);
+    printf("Enter Member ID: ");
+    int memberId; scanf("%d",&memberId);
+    getchar();
+
+    if(checkBook(bookId) && checkMember(memberId)){
+        if (bstart == NULL){
+            bstart = p;
+            bcurrent = p;
+        }
+        else{
+            bcurrent->next = p;
+            bcurrent = p;
+        }
+
+        printf("Enter Borrow Date : ");
+        fgets(p->borrowDate,sizeof(p->borrowDate),stdin);
+        printf("Enter Due Date: ");
+        fgets(p->dueDate,sizeof(p->dueDate),stdin);
+        p->isReturned = 0;
+        p->bookId = bookId;
+        p->memberId = memberId;
+        p->BorrowId = assignBorrowId();
+        p->isReturned = 0; //Not returned
+        strcpy(p->returnDate,"Not found");
+        
+        struct Book *book = searchBookById(bookId);
+
+        book->availableCopies -= 1;
+
+        //Removing New line
+        p->borrowDate[strcspn(p->borrowDate, "\n")] = '\0';
+        p->dueDate[strcspn(p->dueDate, "\n")] = '\0';
+
+        //storing
+        FILE *fptr = fopen("borrowLog.txt", "a");
+
+        fprintf(fptr, "%d|%d|%d|%s|%s|%d\n", p->BorrowId, p->bookId, p->memberId, p->borrowDate, p->dueDate,p->isReturned);
+        fclose(fptr);
+        printf("Book borrowed successfully!!!! ID: %d", p->BorrowId);
+        BorrowIndx++;
+    }
+    else{
+        printf("Book or Member Not Found!!!");
+    }
+}
+
 int main()
 {
     int select;
     loadData();
     loadMemberData();
+    loadBorrowData();
 
     while (1)
     {
         menu();
         scanf("%d", &select);
 
-        if (select == 6)
+        if (select == 5)
         {
             saveData();
             saveMemberData();
+            saveBorrowData();
             break;
         }
         switch (select)
@@ -941,7 +1171,28 @@ int main()
                     continue;
                 }
             }
-
+            break;
+        
+        case 3:
+            while (1)
+            {
+                menuForBookCirculation();
+                int ch; scanf("%d",&ch);
+                getchar();
+                if(ch == 3) break;
+                else if(ch == 1){
+                    addBorrowBook();
+                    continue;
+                }
+                else if(ch == 2){
+                    printf("Not implemented Yet");
+                    continue;
+                }
+                else{
+                    printf("Invalid Choice...");
+                    continue;
+                }
+            }
             break;
         default:
             printf("Invalid Choice....");

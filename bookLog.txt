@@ -1,2 +1,2 @@
-1006|Hello|Rafayel Cameron|Sci-fi|23|12
+1006|Hello|Rafayel Cameron|Sci-fi|23|5
 1008|Harry Potter|JK Rowling|Novel|100|2
