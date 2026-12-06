@@ -13,7 +13,7 @@ struct Book
 
     struct Book *next;
 
-} book[500];
+};
 int bookIndx = 0;
 
 struct Member
@@ -23,7 +23,9 @@ struct Member
     char studentID[20];
     char discipline[40];
     char phone[20];
-} member[500];
+
+    struct Member *next;
+};
 int memberIndx = 0;
 
 struct Book *createBookNode()
@@ -35,6 +37,16 @@ struct Book *createBookNode()
 }
 struct Book *start = NULL;
 struct Book *current = NULL;
+
+struct Member *createMemberNode()
+{
+    struct Member *p = (struct Member *)malloc(sizeof(struct Member));
+
+    p->next = NULL;
+    return p;
+}
+struct Member *mstart = NULL;
+struct Member *mcurrent = NULL;
 
 // automatic BOOK ID
 
@@ -239,12 +251,38 @@ void loadMemberData()
         return;
     }
 
-    while (fscanf(fptr, "%d|%49[^|]|%19[^|]|%39[^|]|%19[^|]", &member[memberIndx].memberId, &member[memberIndx].name, &member[memberIndx].studentID, &member[memberIndx].discipline, &member[memberIndx].phone) == 5)
+    while (1)
     {
-        memberIndx++;
-        if (memberIndx >= 500)
+        struct Member *p = createMemberNode();
+        int result = fscanf(fptr, "%d|%49[^|]|%19[^|]|%39[^|]|%19[^\n]", &p->memberId, &p->name, &p->studentID, &p->discipline, &p->phone);
+
+        if (result != 5)
+        {
+            free(p);
             break;
+        }
+
+        // node linking
+        if (mstart == NULL)
+        {
+            mstart = p;
+            mcurrent = p;
+        }
+        else
+        {
+            mcurrent->next = p;
+            mcurrent = p;
+        }
+        memberIndx++;
     }
+    
+
+    // while (fscanf(fptr, "%d|%49[^|]|%19[^|]|%39[^|]|%19[^|]", &member[memberIndx].memberId, &member[memberIndx].name, &member[memberIndx].studentID, &member[memberIndx].discipline, &member[memberIndx].phone) == 5)
+    // {
+    //     memberIndx++;
+    //     if (memberIndx >= 500)
+    //         break;
+    // }
     fclose(fptr);
 
     printf("%d Member loaded successfully!\n", memberIndx);
@@ -254,9 +292,12 @@ void saveMemberData()
 {
     FILE *fptr = fopen("memberLog.txt", "w");
 
-    for (int i = 0; i < memberIndx; i++)
+    struct Member *temp = mstart;
+
+    while(temp != NULL)
     {
-        fprintf(fptr, "%d|%s|%s|%s|%s\n", member[memberIndx].memberId, member[memberIndx].name, member[memberIndx].studentID, member[memberIndx].discipline, member[memberIndx].phone);
+        fprintf(fptr, "%d|%s|%s|%s|%s\n", temp->memberId, temp->name, temp->studentID, temp->discipline, temp->phone);
+        temp = temp -> next;
     }
     fclose(fptr);
 }
@@ -479,7 +520,7 @@ struct Book* searchPrevBookByTitle()
 
 /*
 void searchBookByAuthor()
-{
+{e
     int flag = 0;
 
     printf("Enter Author Name (Careful about Letter Case): ");
@@ -616,43 +657,61 @@ void deleteBook(){
 // Start Member function
 void regMember()
 {
-    member[memberIndx].memberId = assignMemberId();
+    // member[memberIndx].memberId = assignMemberId();
+    struct Member *p = createMemberNode();
+
+    if (mstart == NULL)
+    {
+        mstart = p;
+        mcurrent = p;
+    }
+    else
+    {
+        mcurrent->next = p;
+        mcurrent = p;
+    }
+
+    p->memberId = assignMemberId();
+
     printf("Enter Name: ");
-    fgets(member[memberIndx].name, sizeof(member[memberIndx].name), stdin);
+    fgets(p->name, sizeof(p->name), stdin);
 
     printf("Enter Student ID: ");
-    fgets(member[memberIndx].studentID, sizeof(member[memberIndx].studentID), stdin);
+    fgets(p->studentID, sizeof(p->studentID), stdin);
 
     printf("Enter Discipline Name: ");
-    fgets(member[memberIndx].discipline, sizeof(member[memberIndx].discipline), stdin);
+    fgets(p->discipline, sizeof(p->discipline), stdin);
 
     printf("Enter Contact Number: ");
-    fgets(member[memberIndx].phone, sizeof(member[memberIndx].phone), stdin);
+    fgets(p->phone, sizeof(p->phone), stdin);
 
     // Removing new line
-    member[memberIndx].name[strcspn(member[memberIndx].name, "\n")] = '\0';
-    member[memberIndx].studentID[strcspn(member[memberIndx].studentID, "\n")] = '\0';
-    member[memberIndx].discipline[strcspn(member[memberIndx].discipline, "\n")] = '\0';
-    member[memberIndx].phone[strcspn(member[memberIndx].phone, "\n")] = '\0';
+    p->name[strcspn(p->name, "\n")] = '\0';
+    p->studentID[strcspn(p->studentID, "\n")] = '\0';
+    p->discipline[strcspn(p->discipline, "\n")] = '\0';
+    p->phone[strcspn(p->phone, "\n")] = '\0';
 
     // Storing...
 
     FILE *fptr = fopen("memberLog.txt", "a");
 
-    fprintf(fptr, "%d|%s|%s|%s|%s\n", member[memberIndx].memberId, member[memberIndx].name, member[memberIndx].studentID, member[memberIndx].discipline, member[memberIndx].phone);
+    fprintf(fptr, "%d|%s|%s|%s|%s\n", p->memberId, p->name, p->studentID, p->discipline, p->phone);
     fclose(fptr);
-    printf("Member Registration successful!!!! ID: %d", member[memberIndx].memberId);
+    printf("Member Registration successful!!!! ID: %d", p->memberId);
     memberIndx++;
     return;
 }
 
 void displayAllMember()
 {
-    if (memberIndx == 0)
-        printf("No Members Found...\n");
-    for (int i = 0; i < memberIndx; i++)
+    if (memberIndx == 0) printf("No Members Found...\n");
+
+    struct Member *temp = mstart;
+        
+    while(temp != NULL)
     {
-        printf("\nName: %s\nStudent ID: %s\nDiscipline: %s\n\n", member[i].name, member[i].studentID, member[i].discipline);
+        printf("\nName: %s\nStudent ID: %s\nDiscipline: %s\n\n", temp->name, temp->studentID, temp->discipline);
+        temp = temp -> next;
     }
     return;
 }
@@ -661,23 +720,25 @@ void upadateMember()
 {
     int flag = 0;
 
+    struct Member *temp = mstart;
+
     printf("Let's Update the Contact!!!\n");
     printf("Enter Member's Student ID: ");
     char str[20];
     fgets(str, sizeof(str), stdin);
     str[strcspn(str, "\n")] = '\0';
 
-    for (int i = 0; i < memberIndx; i++)
+    while(temp != NULL)
     {
-        if (strcmp(member[i].studentID, str) == 0)
+        if (strcmp(temp->studentID, str) == 0)
         {
-            // printf("Found!!!!");
             printf("Enter New Contact: ");
-            scanf("%s", &member[i].studentID);
+            scanf("%s", &temp->phone);
             printf("\nUpadated Successfully");
             flag++;
             break;
         }
+        temp = temp->next;
     }
     if (flag == 0)
         printf("\nNOT FOUND!!!");
@@ -689,23 +750,26 @@ void searchMember()
     printf("\n1. ID");
     printf("\n2. Student ID");
     printf("\n3. Name");
-    printf("Enter choice: ");
+    printf("\nEnter choice: ");
     int slc;
     scanf("%d", &slc);
     getchar();
+    
+    struct Member *temp = mstart;
 
     if (slc == 1)
     {
         printf("Enter ID: ");
         int id;
         scanf("%d", &id);
-        for (int i = 0; i < memberIndx; i++)
+        while(temp != NULL)
         {
-            if (member[i].memberId == id)
+            if (temp->memberId == id)
             {
-                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
+                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", temp->memberId, temp->name, temp->studentID, temp->discipline, temp->phone);
                 return;
             }
+            temp = temp -> next;
         }
     }
     else if (slc == 2)
@@ -713,13 +777,14 @@ void searchMember()
         printf("Enter Student ID: ");
         char sid[20];
         scanf("%s", &sid);
-        for (int i = 0; i < memberIndx; i++)
+        while(temp != NULL)
         {
-            if (strcmp(member[i].studentID, sid) == 0)
+            if (strcmp(temp->studentID, sid) == 0)
             {
-                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
+                 printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", temp->memberId, temp->name, temp->studentID, temp->discipline, temp->phone);
                 return;
             }
+            temp = temp -> next;
         }
     }
     else if (slc == 3)
@@ -727,12 +792,13 @@ void searchMember()
         printf("Enter Name: ");
         char name[100];
         fgets(name, sizeof(name), stdin);
-        for (int i = 0; i < memberIndx; i++)
+        while(temp != NULL)
         {
-            if (strcmp(member[i].name, name) == 0)
+            if (strcmp(temp->name, name) == 0)
             {
-                printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", member[i].memberId, member[i].name, member[i].studentID, member[i].discipline, member[i].phone);
+                 printf("\nID: %d\nName: %s\nStudent ID: %s\nDiscipline: %s\nContact: %s", temp->memberId, temp->name, temp->studentID, temp->discipline, temp->phone);
             }
+            temp = temp -> next;
         }
         return;
     }
@@ -741,6 +807,36 @@ void searchMember()
         printf("\nInvalid Choice!!!");
         searchMember();
     }
+}
+
+void deleteMember(){
+    struct Member *target = mstart;
+    struct Member *target_prev = NULL;
+
+    printf("Enter Student ID: ");
+    char str[20];
+    fgets(str,sizeof(str),stdin);
+    str[strcspn(str, "\n")] = '\0';
+
+    while (target != NULL)
+    {
+        if(strcmp(target->studentID,str) == 0){
+            if(target_prev == NULL){
+                //first node
+                mstart = mstart->next;
+            }
+            else{
+                target_prev->next = target ->next;
+            }
+            free(target);
+            printf("Book Deleted Successfully!!!");
+            return;
+        }
+        target_prev = target;
+        target =  target ->next;
+    }
+    printf("No book found.");
+    
 }
 
 int main()
@@ -788,19 +884,6 @@ int main()
                 }
                 else if (ch == 4)
                 {
-                    // printf("Which way you want to search? \n1.By Title\n2.By Author\n3.By Category");
-                    // printf("\nEnter Choice: ");
-                    // int slc;
-                    // scanf("%d", &slc);
-                    // getchar();
-                    // if (slc == 1)
-                    //     searchBookByTitle();
-                    // else if (slc == 2)
-                    //     searchBookByAuthor();
-                    // else if (slc == 3)
-                    //     searchBookByCategory();
-                    // else
-                    //     printf("Invalid Choice...");
                     searchBook();
                     continue;
                 }
@@ -845,14 +928,12 @@ int main()
                 else if (ch == 4)
                 {
                     searchMember();
+                    continue;
                 }
                 else if (ch == 5)
                 {
-                    printf("Not Implemented Yet.");
-                }
-                else if (ch == 6)
-                {
-                    break;
+                    deleteMember();
+                    continue;
                 }
                 else
                 {
